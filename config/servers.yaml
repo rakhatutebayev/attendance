@@ -1,0 +1,20 @@
+# Конфигурация серверов для Zenon Attendance System
+# ЛОКАЛЬНЫЙ СЕРВЕР - куда деплоятся файлы (192.168.11.148)
+# ПРОКСИ-СЕРВЕР - используется только для подключения через туннель (77.42.94.216)
+
+# Прокси-сервер (для подключения)
+proxy_server:
+  public_ip: "77.42.94.216"
+  ssh_port: 22
+
+# Локальный сервер (куда деплоим)
+servers:
+  - name: "local"
+    type: "web"
+    internal_ip: "192.168.11.148"
+    public_ip: "77.42.94.216"
+    ssh_user: "root"
+    ssh_password: "Ituae.true"
+    ssh_port: 22
+    external_port: "22001"  # SSH tunnel port на прокси-сервере
+    internal_port: "5173"  # Frontend порт на локальном сервере

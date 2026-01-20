@@ -1,0 +1,61 @@
+╔══════════════════════════════════════════════════════════════╗
+║  СРОЧНО: Настройка Nginx на прокси-сервере                  ║
+╚══════════════════════════════════════════════════════════════╝
+
+ПРОБЛЕМА: Nginx на прокси-сервере (77.42.94.216) не настроен
+РЕШЕНИЕ: Выполните команды ниже на прокси-сервере
+
+═══════════════════════════════════════════════════════════════
+
+ШАГ 1: Подключитесь к прокси-серверу
+   ssh root@77.42.94.216
+
+ШАГ 2: Выполните эти команды:
+
+yum install -y nginx
+
+cat > /etc/nginx/conf.d/zenon.conf << 'NGINX'
+upstream backend { server 192.168.11.148:8001; }
+upstream frontend { server 192.168.11.148:5173; }
+upstream test { server 192.168.11.148:8080; }
+
+server {
+    listen 80;
+    server_name _;
+    
+    location /test {
+        proxy_pass http://test/test;
+        proxy_set_header Host $host;
+    }
+    location / {
+        proxy_pass http://frontend;
+        proxy_set_header Host $host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+    location /api/ {
+        proxy_pass http://backend/api/;
+        proxy_set_header Host $host;
+    }
+    location /health {
+        proxy_pass http://backend/health;
+    }
+}
+NGINX
+
+nginx -t
+systemctl enable nginx
+systemctl start nginx
+firewall-cmd --permanent --add-service=http && firewall-cmd --reload
+
+ШАГ 3: Проверьте:
+   curl http://localhost/health
+   curl http://localhost/test
+
+═══════════════════════════════════════════════════════════════
+
+После этого система будет доступна:
+   http://77.42.94.216/
+   http://77.42.94.216/test
+   http://77.42.94.216/health
+

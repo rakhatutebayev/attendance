@@ -1,0 +1,26 @@
+# Автоматическая настройка Nginx - выполнить на прокси-сервере
+
+# Скопируйте и выполните эту команду на прокси-сервере (77.42.94.216):
+
+bash -c "$(cat << 'SETUP'
+yum install -y nginx 2>/dev/null || (apt-get update && apt-get install -y nginx) 2>/dev/null
+mkdir -p /etc/nginx/conf.d
+cat > /etc/nginx/conf.d/zenon.conf << 'NGINX'
+upstream backend { server 192.168.11.148:8001; }
+upstream frontend { server 192.168.11.148:5173; }
+upstream test { server 192.168.11.148:8080; }
+server {
+    listen 80;
+    server_name _;
+    location /test { proxy_pass http://test/test; proxy_set_header Host $host; }
+    location / { proxy_pass http://frontend; proxy_set_header Host $host; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade"; }
+    location /api/ { proxy_pass http://backend/api/; proxy_set_header Host $host; }
+    location /health { proxy_pass http://backend/health; }
+}
+NGINX
+nginx -t && systemctl enable nginx && systemctl restart nginx
+firewall-cmd --permanent --add-service=http 2>/dev/null && firewall-cmd --reload 2>/dev/null || iptables -A INPUT -p tcp --dport 80 -j ACCEPT 2>/dev/null || true
+curl -s http://localhost/health && echo "✅ Готово!"
+SETUP
+)"
+

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zenon Attendance - Test Page</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #1976d2;
+            border-bottom: 3px solid #1976d2;
+            padding-bottom: 10px;
+        }
+        .status {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .success {
+            background: #4caf50;
+            color: white;
+        }
+        .error {
+            background: #f44336;
+            color: white;
+        }
+        .info {
+            background: #2196f3;
+            color: white;
+        }
+        .endpoint {
+            background: #f9f9f9;
+            padding: 10px;
+            margin: 5px 0;
+            border-left: 4px solid #1976d2;
+            font-family: monospace;
+        }
+        button {
+            background: #1976d2;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #1565c0;
+        }
+        #results {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Zenon Attendance System - Test Page</h1>
+        
+        <div class="status info">
+            <strong>System Status Check</strong><br>
+            Проверка доступности сервисов
+        </div>
+
+        <div>
+            <button onclick="checkHealth()">Check Backend Health</button>
+            <button onclick="checkFrontend()">Check Frontend</button>
+            <button onclick="checkAll()">Check All Services</button>
+        </div>
+
+        <div id="results"></div>
+
+        <h2>Endpoints:</h2>
+        <div class="endpoint">Frontend: <span id="frontend-url">http://77.42.94.216/</span></div>
+        <div class="endpoint">Backend API: <span id="api-url">http://77.42.94.216/api/v1/</span></div>
+        <div class="endpoint">Health Check: <span id="health-url">http://77.42.94.216/health</span></div>
+        <div class="endpoint">API Docs: <span id="docs-url">http://77.42.94.216/docs</span></div>
+
+        <h2>System Info:</h2>
+        <div class="endpoint">
+            <strong>Proxy Server:</strong> 77.42.94.216<br>
+            <strong>Local Server:</strong> 192.168.11.148 (dynamic)<br>
+            <strong>Backend Port:</strong> 8001<br>
+            <strong>Frontend Port:</strong> 5173
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+        
+        function updateUrl(elementId, path) {
+            document.getElementById(elementId).textContent = API_BASE + path;
+        }
+        
+        updateUrl('frontend-url', '/');
+        updateUrl('api-url', '/api/v1/');
+        updateUrl('health-url', '/health');
+        updateUrl('docs-url', '/docs');
+
+        async function checkHealth() {
+            const results = document.getElementById('results');
+            results.innerHTML = '<div class="status info">Checking backend health...</div>';
+            
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+                
+                if (data.status === 'healthy') {
+                    results.innerHTML = `
+                        <div class="status success">
+                            ✅ Backend Health: OK<br>
+                            Response: ${JSON.stringify(data)}
+                        </div>
+                    `;
+                } else {
+                    results.innerHTML = `
+                        <div class="status error">
+                            ⚠️ Backend Health: Unknown status<br>
+                            Response: ${JSON.stringify(data)}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                results.innerHTML = `
+                    <div class="status error">
+                        ❌ Backend Health: ERROR<br>
+                        ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        async function checkFrontend() {
+            const results = document.getElementById('results');
+            results.innerHTML = '<div class="status info">Checking frontend...</div>';
+            
+            try {
+                const response = await fetch('/');
+                const text = await response.text();
+                
+                if (text.includes('html') || response.ok) {
+                    results.innerHTML = `
+                        <div class="status success">
+                            ✅ Frontend: OK<br>
+                            Status: ${response.status} ${response.statusText}
+                        </div>
+                    `;
+                } else {
+                    results.innerHTML = `
+                        <div class="status error">
+                            ⚠️ Frontend: Unexpected response<br>
+                            Status: ${response.status}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                results.innerHTML = `
+                    <div class="status error">
+                        ❌ Frontend: ERROR<br>
+                        ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        async function checkAll() {
+            const results = document.getElementById('results');
+            results.innerHTML = '<div class="status info">Checking all services...</div>';
+            
+            let html = '';
+            
+            // Check Health
+            try {
+                const healthRes = await fetch('/health');
+                const healthData = await healthRes.json();
+                html += `<div class="status ${healthData.status === 'healthy' ? 'success' : 'error'}">
+                    ${healthData.status === 'healthy' ? '✅' : '❌'} Backend Health: ${healthData.status}
+                </div>`;
+            } catch (e) {
+                html += `<div class="status error">❌ Backend Health: ${e.message}</div>`;
+            }
+            
+            // Check Frontend
+            try {
+                const frontRes = await fetch('/');
+                html += `<div class="status ${frontRes.ok ? 'success' : 'error'}">
+                    ${frontRes.ok ? '✅' : '❌'} Frontend: ${frontRes.status} ${frontRes.statusText}
+                </div>`;
+            } catch (e) {
+                html += `<div class="status error">❌ Frontend: ${e.message}</div>`;
+            }
+            
+            // Check API
+            try {
+                const apiRes = await fetch('/api/v1/health');
+                html += `<div class="status ${apiRes.ok ? 'success' : 'error'}">
+                    ${apiRes.ok ? '✅' : '❌'} API: ${apiRes.status} ${apiRes.statusText}
+                </div>`;
+            } catch (e) {
+                html += `<div class="status error">❌ API: ${e.message}</div>`;
+            }
+            
+            results.innerHTML = html;
+        }
+
+        // Auto-check on load
+        window.addEventListener('load', () => {
+            setTimeout(checkAll, 1000);
+        });
+    </script>
+</body>
+</html>
